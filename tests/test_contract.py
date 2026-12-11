@@ -43,11 +43,11 @@ def _die_message(case, call):
 
 class TestScanMarkers(unittest.TestCase):
     def test_wellformed_order(self):
-        text = _DOC + "x <!-- FIG:streak -->y<!-- /FIG:streak -->"
+        text = _DOC + "x <!-- FIG:punchcard -->y<!-- /FIG:punchcard -->"
         self.assertEqual(
             scan_markers(text, EN),
             [("FIG", "growth"), ("DATA", "cur_total"), ("DATA", "cur_year"),
-             ("FIG", "streak")])
+             ("FIG", "punchcard")])
 
     def test_unknown_key_dies(self):
         code, err = _die_message(self, lambda: scan_markers(
@@ -70,7 +70,7 @@ class TestScanMarkers(unittest.TestCase):
 
     def test_mismatched_closer_dies(self):
         code, err = _die_message(self, lambda: scan_markers(
-            "<!-- FIG:growth -->body<!-- /FIG:streak -->", EN))
+            "<!-- FIG:growth -->body<!-- /FIG:punchcard -->", EN))
         self.assertEqual(code, 1)
         self.assertIn("does not close", err)
 
@@ -79,7 +79,7 @@ class TestSubstitute(unittest.TestCase):
     def test_fig_body_rebuilt_from_spec_exactly(self):
         out = substitute(_DOC, EN, _FACTS, _ALTS)
         # html.escape(alt, quote=True): quotes become entities, amp doubled.
-        expected_img = ('<img src="assets/growth.svg" width="700" '
+        expected_img = ('<img src="assets/growth.svg" width="420" '
                         'alt="says &quot;1, 0&quot; &amp; more" />')
         self.assertIn(
             f"<!-- FIG:growth -->{expected_img}<!-- /FIG:growth -->", out)
@@ -162,19 +162,17 @@ class TestAuditAssets(unittest.TestCase):
 
 class TestRealReadmesGoldenMaster(unittest.TestCase):
     """The contract as it stands on disk: identical marker streams, known
-    counts, and figures in cluster order (the header tab layout of PR #8)."""
+    counts, and figures in 2x2 Bento grid order."""
 
     def test_both_readmes_carry_identical_marker_stream(self):
         en = scan_markers((ROOT / EN).read_text(encoding="utf-8"), EN)
         zh = scan_markers((ROOT / ZH).read_text(encoding="utf-8"), ZH)
         self.assertEqual(en, zh)
-        self.assertEqual(sum(1 for k, _ in en if k == "DATA"), 75)
-        self.assertEqual(sum(1 for k, _ in en if k == "FIG"), 13)
+        self.assertEqual(sum(1 for k, _ in en if k == "DATA"), 14)
+        self.assertEqual(sum(1 for k, _ in en if k == "FIG"), 4)
         self.assertEqual(
             [key for kind, key in en if kind == "FIG"],
-            ["growth", "rhythm", "punchcard", "surplus", "ground",
-             "accrual", "lifecycles", "cadence", "streak",
-             "latency", "grammar", "tongues", "upstream"])
+            ["growth", "punchcard", "ground", "tongues"])
 
 
 if __name__ == "__main__":

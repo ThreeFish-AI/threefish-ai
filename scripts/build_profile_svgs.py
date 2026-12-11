@@ -111,19 +111,10 @@ FACT_KEYS = frozenset({
 # an SVG in assets/ that this script did not render aborts the run, so the
 # workflow can safely `git add -A assets`.
 FIG_SPEC = {
-    "growth": ("growth.svg", 700),
-    "rhythm": ("rhythm.svg", 700),
-    "ground": ("ground.svg", 700),
-    "punchcard": ("punchcard.svg", 700),
-    "surplus": ("surplus.svg", 700),
-    "accrual": ("accrual.svg", 700),
-    "lifecycles": ("lifecycles.svg", 700),
-    "cadence": ("cadence.svg", 700),
-    "streak": ("streak.svg", 700),
-    "latency": ("latency.svg", 700),
-    "grammar": ("grammar.svg", 700),
-    "tongues": ("tongues.svg", 700),
-    "upstream": ("upstream.svg", 700),
+    "growth": ("growth.svg", 420),
+    "punchcard": ("punchcard.svg", 420),
+    "ground": ("ground.svg", 420),
+    "tongues": ("tongues.svg", 420),
 }
 
 # The zh README is read outside its own repo (it renders on the profile via the
@@ -369,12 +360,14 @@ def style_sheet(extra=""):
     stroke-width="2">` is not a grey line — it is a grey blob with no stroke,
     and `<line class="acc">` is invisible. Stroked marks must use the -s
     variants; assert_stroked_marks enforces it at the write gate."""
-    base = "  .bg{fill:%(bg)s}.ink{fill:%(ink)s}.lbl{fill:%(lbl)s}.val{fill:%(val)s}" \
+    base = "  .bg{fill:%(bg)s}.card{fill:%(bg)s;stroke:%(rule)s;stroke-width:1}" \
+           ".ink{fill:%(ink)s}.lbl{fill:%(lbl)s}.val{fill:%(val)s}" \
            ".bar{fill:%(bar)s}.acc{fill:%(acc)s}.accv{fill:%(acc)s;font-weight:600}" \
            ".bars{fill:none;stroke:%(bar)s}.accs{fill:none;stroke:%(acc)s}" \
            ".inks{fill:none;stroke:%(ink)s}.vals{fill:none;stroke:%(val)s}" \
            ".zero{fill:none;stroke:%(bar)s;stroke-width:1.2}.rule{stroke:%(rule)s}" % LIGHT
-    dark = "    .bg{fill:%(bg)s}.ink{fill:%(ink)s}.lbl{fill:%(lbl)s}.val{fill:%(val)s}" \
+    dark = "    .bg{fill:%(bg)s}.card{fill:%(bg)s;stroke:%(rule)s}" \
+           ".ink{fill:%(ink)s}.lbl{fill:%(lbl)s}.val{fill:%(val)s}" \
            ".bar{fill:%(bar)s}.acc{fill:%(acc)s}.accv{fill:%(acc)s;font-weight:600}" \
            ".bars{stroke:%(bar)s}.accs{stroke:%(acc)s}.inks{stroke:%(ink)s}" \
            ".vals{stroke:%(val)s}" \
@@ -395,14 +388,14 @@ def svg_open(w, h, aria):
             % (w, h, w, h, html.escape(aria, quote=True)))
 
 
-def render_growth(values, years, asof, aria):
+def render_growth(values, years, asof, aria, streak=None):
     """`aria` is passed in, not computed here: under <img> the SVG's internal
     aria-label is ignored and the README's alt attribute is the only
     screen-reader channel, so both languages' alt text is derived once by the
     *_alt builders / ALTS table and this function is merely one of its consumers."""
-    W, H = 700, 168
-    L, R, BASE = 42.0, 686.0, 126.0
-    SPAN, MIN_BAR, ZSLOT = 88.0, 2.5, 4.0       # plot height / bar floor / zero-slot h
+    W, H = 430, 200
+    L, R, BASE = 16.0, 414.0, 148.0
+    SPAN, MIN_BAR, ZSLOT = 90.0, 2.5, 3.5       # plot height / bar floor / zero-slot h
     # Anti-inversion invariant: zero slots live strictly BELOW the axis (zero
     # pixels of height above baseline) while every non-zero bar is >= MIN_BAR
     # above it — "nothing" can never render taller than "something".
@@ -418,8 +411,8 @@ def render_growth(values, years, asof, aria):
         if v == 0:                               # true zero -> hollow slot BELOW axis
             bars.append('<rect class="zero" x="%.1f" y="%.1f" width="%.1f" height="%.1f"/>'
                         % (x, ZERO_Y, bw, ZSLOT))
-            labels.append('<text x="%.1f" y="%.1f" font-size="11.5" class="val tm">0</text>'
-                          % (cx, BASE - 8))
+            labels.append('<text x="%.1f" y="%.1f" font-size="9" class="val tm">0</text>'
+                          % (cx, BASE - 6))
             continue
         h = max(math.sqrt(v) / math.sqrt(vmax) * SPAN, MIN_BAR)
         last = i == n - 1
@@ -428,105 +421,79 @@ def render_growth(values, years, asof, aria):
                     % (cls, x, BASE - h, bw, h))
         dip = " ↓" if (0 < i and v < values[i - 1]) else ""
         labels.append('<text x="%.1f" y="%.1f" font-size="%s" class="%s tm">%s%s</text>'
-                      % (cx, BASE - h - (7 if last else 5.5),
-                         "15" if last else "11.5", "accv" if last else "val",
+                      % (cx, BASE - h - (6 if last else 4.5),
+                         "11" if last else "9", "accv" if last else "val",
                          format(v, ","), dip))
-    ticks = "".join('<text x="%.1f" y="142" font-size="10.5" class="lbl tm">%d</text>'
+    ticks = "".join('<text x="%.1f" y="166" font-size="9" class="lbl tm">%d</text>'
                     % (L + pitch * (i + 0.5), y) for i, y in enumerate(years))
     motion = sweep_x_motion(round(R - L), "swg", "1.9s", ".15s", ".7", 10, 80)
+    sub = "%d: %s" % (years[-1], format(values[-1], ","))
+    if streak:
+        sub += " · %dd streak" % streak
     s = "\n".join([
         svg_open(W, H, aria),
         style_sheet(motion),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
+        '<rect class="card" x="0.5" y="0.5" width="%d" height="%d" rx="6"/>' % (W - 1, H - 1),
         '<line class="rule" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke-width="1"/>' % (L, BASE, R, BASE),
         "\n".join(bars),
-        '<text x="%.0f" y="22" font-size="11" class="lbl ts">contributions per year · square-root scale</text>' % L,
+        '<text x="%.0f" y="22" font-size="10.5" class="ink ts">contributions / year · √ scale</text>' % L,
+        '<text x="%.0f" y="22" font-size="9" class="lbl te">%d–%d</text>' % (R, years[0], years[-1]),
         "\n".join(labels),
         ticks,
-        '<text x="%.0f" y="160" font-size="9.5" class="lbl te">as of %s</text>' % (R, asof),
-        '<rect class="sweep" x="%.0f" y="30" width="2.5" height="%.0f" rx="1.25"/>' % (L, BASE - 30),
+        '<text x="%.0f" y="186" font-size="9.5" class="lbl ts">%s</text>' % (L, sub),
+        '<text x="%.0f" y="186" font-size="9" class="lbl te">as of %s</text>' % (R, asof),
+        '<rect class="sweep" x="%.0f" y="34" width="2.2" height="%.0f" rx="1.1"/>' % (L, BASE - 34),
         "</svg>", ""])
     return s
 
 
-def render_rhythm(hours, asof, aria):
-    W, H = 700, 168
-    L, R, BASE = 42.0, 686.0, 126.0
-    SPAN, MIN_BAR, ZSLOT, ORIGIN = 80.0, 2.5, 4.0, RHYTHM_ORIGIN
-    ZERO_Y = BASE + 2                            # zero slots strictly below the axis
-    order = HOUR_ORDER  # axis 04→03: night block contiguous
-    pitch = (R - L) / 24
-    bw = round(pitch * 0.6, 1)
-    cmax = max(hours.values()) or 1
-    peak_h = max(hours, key=lambda h: hours[h])
-    peak_i = order.index(peak_h)
-    bars = []
-    for i, h in enumerate(order):
-        v = hours[h]
-        x = L + pitch * (i + 0.5) - bw / 2
-        if v == 0:
-            bars.append('<rect class="zero" x="%.1f" y="%.1f" width="%.1f" height="%.1f"/>' % (x, ZERO_Y, bw, ZSLOT))
-        else:
-            hgt = max(v / cmax * SPAN, MIN_BAR)
-            cls = "acc" if h == peak_h else "bar"
-            bars.append('<rect class="%s" x="%.1f" y="%.2f" width="%.1f" height="%.2f" rx="2"/>'
-                        % (cls, x, BASE - hgt, bw, hgt))
-    peak_cx = L + pitch * (peak_i + 0.5)
-    peak_v = hours[peak_h]
-    ticks = "".join('<text x="%.1f" y="142" font-size="10.5" class="lbl tm">%02d</text>'
-                    % (L + pitch * (i + 0.5), h) for i, h in enumerate(order) if i % 4 == 0)
-    motion = sweep_x_motion(round(peak_cx - L, 1), "swr", "2.1s", ".6s",
-                            ".7", 12, 68)
-    s = "\n".join([
-        svg_open(W, H, aria),
-        style_sheet(motion),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
-        '<line class="rule" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke-width="1"/>' % (L, BASE, R, BASE),
-        "\n".join(bars),
-        '<text x="%.0f" y="22" font-size="11" class="lbl ts">open-source commits by hour · Asia/Shanghai · axis %02d→%02d</text>' % (L, ORIGIN, (ORIGIN + 23) % 24),
-        '<text x="%.1f" y="%.1f" font-size="13" class="accv tm">%d</text>' % (peak_cx, BASE - SPAN - 7, peak_v),
-        ticks,
-        '<text x="%.0f" y="160" font-size="9.5" class="lbl te">as of %s</text>' % (R, asof),
-        '<rect class="sweep" x="%.0f" y="38" width="2.5" height="%.0f" rx="1.25"/>' % (L, BASE - 38),
-        "</svg>", ""])
-    return s
-
-
-def render_ground(repo_commits, rel_counts, asof, aria):
-    W, H = 700, 224
-    X_NAME, X_BAR, X_REL, MAXW = 150.0, 160.0, 660.0, 420.0
-    rows = sorted(repo_commits.items(), key=lambda kv: -kv[1])
-    total = sum(repo_commits.values())
-    vmax = max(repo_commits.values()) or 1
-    top_share = rows[0][1] / total * 100
-    body, i = [], 0
-    for name, v in rows:
-        y = 36 + i * 24
+def render_ground(repo_commits, rel_counts, asof, aria, archived_names=()):
+    W, H = 430, 200
+    X_NAME, X_BAR, X_REL, MAXW = 136.0, 144.0, 414.0, 190.0
+    all_rows = sorted(repo_commits.items(), key=lambda kv: -kv[1])
+    total = sum(repo_commits.values()) or 1
+    archived_set = set(archived_names)
+    if len(all_rows) > 7:
+        shown = [(n, v, rel_counts.get(n, 0), n in archived_set) for n, v in all_rows[:6]]
+        rest = all_rows[6:]
+        shown.append((
+            f"+ {len(rest)} other repos",
+            sum(v for _, v in rest),
+            sum(rel_counts.get(n, 0) for n, _ in rest),
+            False,
+        ))
+    else:
+        shown = [(n, v, rel_counts.get(n, 0), n in archived_set) for n, v in all_rows]
+    vmax = max(v for _, v, _, _ in shown) or 1
+    step = min(18.0, 122.0 / max(1, len(shown)))
+    body = []
+    has_shown_arc = any(arc for _, _, _, arc in shown)
+    for i, (name, v, rel_n, is_arc) in enumerate(shown):
+        y = 38.0 + i * step
         w = v / vmax * MAXW
         focus = i == 0
-        body.append('<text x="%.0f" y="%.0f" font-size="11.5" class="lbl te">%s</text>' % (X_NAME, y + 9, name))
-        body.append('<rect class="%s" x="%.0f" y="%.0f" width="%.1f" height="11" rx="2"/>' % ("acc" if focus else "bar", X_BAR, y, w))
-        body.append('<text x="%.1f" y="%.0f" font-size="11.5" class="%s ts">%s</text>' % (X_BAR + w + 8, y + 9, "accv" if focus else "val", format(v, ",")))
-        body.append('<text x="%.0f" y="%.0f" font-size="11.5" class="val te">%d</text>' % (X_REL, y + 9, rel_counts.get(name, 0)))
-        i += 1
+        tag = f"{name} *" if is_arc else name
+        body.append('<text x="%.0f" y="%.1f" font-size="9.5" class="lbl te">%s</text>' % (X_NAME, y + 8, tag))
+        body.append('<rect class="%s" x="%.0f" y="%.1f" width="%.1f" height="9" rx="2"/>' % ("acc" if focus else "bar", X_BAR, y, w))
+        body.append('<text x="%.1f" y="%.1f" font-size="9.5" class="%s ts">%s</text>' % (X_BAR + w + 5, y + 8, "accv" if focus else "val", format(v, ",")))
+        body.append('<text x="%.0f" y="%.1f" font-size="9.5" class="val te">%d</text>' % (X_REL, y + 8, rel_n))
     head = "\n".join([
-        '<text x="%.0f" y="20" font-size="10.5" class="lbl te">repository</text>' % X_NAME,
-        '<text x="%.0f" y="20" font-size="10.5" class="lbl ts">commits</text>' % X_BAR,
-        '<text x="%.0f" y="20" font-size="10.5" class="lbl te">releases</text>' % X_REL,
-        '<line class="rule" x1="42" y1="27" x2="686" y2="27" stroke-width="1"/>'])
+        '<text x="%.0f" y="22" font-size="10" class="ink te">repository</text>' % X_NAME,
+        '<text x="%.0f" y="22" font-size="10" class="ink ts">commits</text>' % X_BAR,
+        '<text x="%.0f" y="22" font-size="10" class="ink te">releases</text>' % X_REL,
+        '<line class="rule" x1="16" y1="29" x2="414" y2="29" stroke-width="1"/>'])
     rel_total = sum(rel_counts.values())
-    footer = ('<text x="%.0f" y="212" font-size="11" class="lbl ts">%s commits · %d '
-              'releases · %d source repositories · %s %.1f%%</text>'
-              % (X_BAR, format(total, ","), rel_total, len(repo_commits), rows[0][0], top_share))
+    arc_note = " · * archived" if has_shown_arc else ""
+    footer = ('<text x="16" y="186" font-size="9.5" class="lbl ts">%s commits · %d releases · %d repos%s</text>'
+              % (format(total, ","), rel_total, len(repo_commits), arc_note))
     s = "\n".join([
         svg_open(W, H, aria),
         style_sheet(),                              # static figure: no motion rules
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
+        '<rect class="card" x="0.5" y="0.5" width="%d" height="%d" rx="6"/>' % (W - 1, H - 1),
         head, "\n".join(body), footer,
-        '<text x="%.0f" y="212" font-size="9.5" class="lbl te">as of %s</text>' % (686, asof),
+        '<text x="414" y="186" font-size="9" class="lbl te">as of %s</text>' % asof,
         "</svg>", ""])
     return s
-
 
 
 def landing_motion(cls, kf, cx, cy, dur="1.6s", delay=".4s"):
@@ -540,23 +507,8 @@ def landing_motion(cls, kf, cx, cy, dur="1.6s", delay=".4s"):
              "    @keyframes %s{0%%{opacity:0;transform:scale(1.9)}\n"
              "      30%%{opacity:.85}100%%{opacity:0;transform:scale(1)}}\n  }\n"
              ) % (cls, LIGHT["acc"], cls, DARK["acc"], cls, kf, dur, delay, kf)
-    ring = '<circle class="%s" cx="%.1f" cy="%.1f" r="11"/>' % (cls, cx, cy)
+    ring = '<circle class="%s" cx="%.1f" cy="%.1f" r="9"/>' % (cls, cx, cy)
     return extra, ring
-
-
-def sweep_y_motion(dy, kf, x0=42, x1=686, y0=30, dur="1.8s", delay=".3s"):
-    """One-shot downward scan line for row-oriented figures."""
-    extra = ("\n  .sweep{fill:%s;opacity:0}\n"
-             "  @media (prefers-color-scheme:dark){.sweep{fill:%s}}\n"
-             "  @media (prefers-reduced-motion:no-preference){\n"
-             "    .sweep{animation:%s %s cubic-bezier(.22,1,.36,1) %s 1 both}\n"
-             "    @keyframes %s{0%%{opacity:0;transform:translateY(0)}\n"
-             "      12%%{opacity:.6}72%%{opacity:.6;transform:translateY(%dpx)}\n"
-             "      100%%{opacity:0;transform:translateY(%dpx)}}\n  }\n"
-             ) % (LIGHT["acc"], DARK["acc"], kf, dur, delay, kf, dy, dy)
-    rect = '<rect class="sweep" x="%.0f" y="%.0f" width="%.0f" height="2.2" rx="1.1"/>' % (
-        x0, y0, x1 - x0)
-    return extra, rect
 
 
 def sweep_x_motion(dx, kf, dur, delay, hi, p_lo, p_hi):
@@ -573,495 +525,54 @@ def sweep_x_motion(dx, kf, dur, delay, hi, p_lo, p_hi):
                  p_lo, hi, p_hi, hi, dx, dx)
 
 
-def month_ticks(domain, L, R, y, step=2):
-    """First-of-month x ticks across the shared domain, every `step` months.
-
-    `step` is a floor, not the answer: figures that reserve a left name column
-    have far less axis for the same date span, so the step is widened until the
-    labels physically fit. A "YYYY-MM" is ~44px at font-size 10."""
-    months = max(1, round((domain[1] - domain[0]).days / 30.44))
-    while (R - L) / max(1, months / step) < text_w("2026-06", 10) + 6:
-        step += 1
-    out, d, k = [], domain[0].replace(day=1), 0
-    while d <= domain[1]:
-        if d >= domain[0]:  # replace(day=1) can predate the domain start
-            if k % step == 0:
-                x = L + (d - domain[0]).days / max(1, (domain[1] - domain[0]).days) * (R - L)
-                lab = "%d-%02d" % (d.year, d.month)
-                # Middle-anchored at a data x: the last tick sits at the domain
-                # end, half a label past the plot's right edge.
-                out.append('<text x="%.0f" y="%d" font-size="10" class="lbl tm">%s</text>'
-                           % (clamp_mid(x, lab, 10), y, lab))
-        d = (d + timedelta(days=32)).replace(day=1)
-        k += 1
-    return out
-
-
-def x_date(d, domain, L, R):
-    # Clamped: pushed_at/published_at can postdate the last AUTHORED commit
-    # (dependabot, collaborator pushes, tagged releases), and an unclamped
-    # coordinate would draw past the axis with no upper bound.
-    d = min(max(d, domain[0]), domain[1])
-    return L + (d - domain[0]).days / max(1, (domain[1] - domain[0]).days) * (R - L)
-
-
 def render_punchcard(weekhours, domain, asof, aria):
     """Weekday x hour matrix. Size (not opacity, not a new colour ramp) is the
     value channel: the two WCAG-verified inks stay the only inks."""
-    W, H = 700, 200
-    L, R = 42.0, 686.0
-    TOP, PITCH = 44.0, 17.0
+    W, H = 430, 200
+    L, R = 42.0, 414.0
+    TOP, PITCH = 38.0, 16.0
     vmax = max(weekhours.values()) or 1
+    tot = sum(weekhours.values()) or 1
+    wknd = sum(n for (wd, _), n in weekhours.items() if wd >= 5)
     peak = max(weekhours, key=lambda k: weekhours[k])
     order = HOUR_ORDER
     pitch = (R - L) / 24
     wk = {0: "Mon", 1: "Tue", 2: "Wed", 3: "Thu", 4: "Fri", 5: "Sat", 6: "Sun"}
     filled, zeros = [], []
     for wd in range(7):
-        cy = TOP + 4 + wd * PITCH + PITCH / 2 - 2
+        cy = TOP + wd * PITCH + PITCH / 2
         for i, h in enumerate(order):
             v = weekhours.get((wd, h), 0)
             cx = L + pitch * (i + 0.5)
             if v == 0:
-                zeros.append("M%.1f %.1fh3v3h-3z" % (cx - 1.5, cy - 1.5))
+                zeros.append("M%.1f %.1fh2.4v2.4h-2.4z" % (cx - 1.2, cy - 1.2))
             elif (wd, h) != peak:  # the peak cell draws as the accented square
-                s = max(round(math.sqrt(v / vmax) * 13, 1), 2.2)
+                s = max(round(math.sqrt(v / vmax) * 11.5, 1), 2.2)
                 filled.append("M%.1f %.1fh%.1fv%.1fh-%.1fz" % (cx - s / 2, cy - s / 2, s, s, s))
     mo, ring = landing_motion("ring", "pcr",
                             L + pitch * (order.index(peak[1]) + 0.5),
-                            TOP + 4 + peak[0] * PITCH + PITCH / 2 - 2, "1.7s", ".5s")
-    s = max(round(math.sqrt(weekhours[peak] / vmax) * 13, 1), 2.2)
+                            TOP + peak[0] * PITCH + PITCH / 2, "1.7s", ".5s")
+    s = max(round(math.sqrt(weekhours[peak] / vmax) * 11.5, 1), 2.2)
     cx = L + pitch * (order.index(peak[1]) + 0.5)
-    cy = TOP + 4 + peak[0] * PITCH + PITCH / 2 - 2
-    ticks = "".join('<text x="%.0f" y="%d" font-size="10" class="lbl tm">%02d</text>'
-                    % (L + pitch * (i + 0.5), 174, h) for i, h in enumerate(order) if i % 4 == 0)
-    rows = "".join('<text x="%.0f" y="%.1f" font-size="10" class="lbl te">%s</text>'
-                   % (L - 6, TOP + 4 + wd * PITCH + PITCH / 2, wk[wd]) for wd in range(7))
+    cy = TOP + peak[0] * PITCH + PITCH / 2
+    ticks = "".join('<text x="%.0f" y="%d" font-size="9" class="lbl tm">%02d</text>'
+                    % (L + pitch * (i + 0.5), 165, h) for i, h in enumerate(order) if i % 4 == 0)
+    rows = "".join('<text x="%.0f" y="%.1f" font-size="9.5" class="lbl te">%s</text>'
+                   % (L - 6, TOP + wd * PITCH + PITCH / 2 + 3, wk[wd]) for wd in range(7))
     return "\n".join([
         svg_open(W, H, aria),
         style_sheet(mo),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
+        '<rect class="card" x="0.5" y="0.5" width="%d" height="%d" rx="6"/>' % (W - 1, H - 1),
         '<path class="bar" d="%s"/>' % " ".join(filled),
         '<path class="zero" d="%s"/>' % " ".join(zeros),
         '<rect class="acc" x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1"/>' % (cx - s / 2, cy - s / 2, s, s),
         ring,
         rows, ticks,
-        '<text x="%.0f" y="20" font-size="11" class="lbl ts">commits by weekday × hour · cell area ∝ count · axis 04→03 · %s → %s</text>'
-        % (L, domain[0], domain[1]),
-        '<text x="%.0f" y="192" font-size="9.5" class="lbl te">as of %s</text>' % (R, asof),
-        "</svg>", ""])
-
-
-def render_surplus(wd_hour, we_hour, wd_days, we_days, domain, asof, aria):
-    """Two normalised step curves. Raw counts would make weekends look dead for
-    purely arithmetic reasons (~5 weekdays per 2 weekend days); both curves are
-    commits per day of that kind, and the denominators print in-frame."""
-    W, H = 700, 178
-    L, R, BASE = 42.0, 686.0, 138.0
-    SPAN, MIN_BAR = 92.0, 2.0
-    order = HOUR_ORDER
-    pitch = (R - L) / 24
-    wd_rate = [wd_hour[h] / wd_days for h in order]
-    we_rate = [we_hour[h] / we_days for h in order]
-    rmax = max(wd_rate + we_rate) or 1
-
-    def step_path(rates, cls):
-        d = []
-        for i, r in enumerate(rates):
-            x0 = L + pitch * i
-            x1 = L + pitch * (i + 1)
-            y = BASE - max(r / rmax * SPAN, MIN_BAR)
-            if i == 0:
-                d.append("M%.1f %.1f" % (x0, y))
-            d.append("H%.1f" % x1)
-            if i < 23:
-                d.append("V%.1f" % (BASE - max(rates[i + 1] / rmax * SPAN, MIN_BAR)))
-        return '<path class="%s" d="%s" fill="none" stroke-width="1.8"/>' % (cls, " ".join(d))
-
-    wp_i = wd_rate.index(max(wd_rate))
-    ep_i = we_rate.index(max(we_rate))
-    motion = sweep_x_motion(round(R - L), "sws", "2s", ".5s", ".6", 12, 70)
-    ticks = "".join('<text x="%.0f" y="156" font-size="10" class="lbl tm">%02d</text>'
-                    % (L + pitch * (i + 0.5), h) for i, h in enumerate(order) if i % 4 == 0)
-    return "\n".join([
-        svg_open(W, H, aria),
-        style_sheet(motion),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
-        '<line class="rule" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke-width="1"/>' % (L, BASE, R, BASE),
-        step_path(wd_rate, "bars"),
-        step_path(we_rate, "accs"),
-        '<text x="%.0f" y="20" font-size="11" class="lbl ts">commits per day, weekday vs weekend · axis 04→03 · %s → %s</text>'
-        % (L, domain[0], domain[1]),
-        # "N weekdays ÷ D" reads as if N were a day count; name both units.
-        '<text x="%.0f" y="36" font-size="10" class="lbl ts">per-day rates: %d commits ÷ %d weekdays · %d commits ÷ %d weekend days</text>'
-        % (L, sum(wd_hour.values()), wd_days, sum(we_hour.values()), we_days),
-        '<circle class="acc" cx="%.1f" cy="%.1f" r="2.6"/><text x="%.1f" y="%.1f" font-size="11" class="accv tm">%.1f/d</text>'
-        % (L + pitch * (ep_i + 0.5), BASE - max(we_rate) / rmax * SPAN - 6,
-           L + pitch * (ep_i + 0.5), BASE - max(we_rate) / rmax * SPAN - 10, max(we_rate)),
-        '<text x="%.0f" y="172" font-size="9.5" class="lbl te">as of %s</text>' % (R, asof),
-        ticks,
-        "</svg>", ""])
-
-
-def render_accrual(monthly, events, domain, asof, aria):
-    """Cumulative lines per repo at monthly resolution. The flat-lining of the
-    two archived repos on the graduation date is a graph shape, not a sentence.
-
-    R stops well short of the canvas: the right margin is the per-repo legend,
-    and repo names run to ~90px."""
-    W, H = 700, 198
-    L, R, BASE, TOP = 42.0, 594.0, 158.0, 42.0
-    months = []
-    d = domain[0].replace(day=1)
-    while d <= domain[1]:
-        months.append(d)
-        d = (d + timedelta(days=32)).replace(day=1)
-    names = sorted({n for n, _ in monthly})
-    cums = {}
-    for name in names:
-        c, out = 0, []
-        for m0 in months:
-            c += monthly.get((name, m0), 0)
-            out.append(c)
-        cums[name] = out
-    totals = [sum(v) for v in zip(*cums.values())] if cums else [0]
-    vmax = max(totals) or 1
-    # Same mapping as month_ticks and the graduation marker below. Even
-    # index spacing would put the vertices on a second, silently different
-    # axis: months are unequal, and months[0] predates domain[0] by up to a
-    # month (x_date clamps it back to the domain start).
-    x = [x_date(m0, domain, L, R) for m0 in months]
-    y = ["%.1f" % (BASE - v / vmax * (BASE - TOP)) for v in totals]
-    lines = []
-    ranked = sorted(cums.items(), key=lambda kv: kv[1][-1])
-    label_y = []  # (y, text, cls) — placed after a collision pass
-    for name, vals in ranked:
-        pts = " ".join(("M%.0f %.1f" if i == 0 else "L%.0f %.1f")
-                       % (x[i], BASE - vals[i] / vmax * (BASE - TOP))
-                       for i in range(len(vals)))
-        lines.append('<path class="bars" d="%s" fill="none" stroke-width="1.1"/>' % pts)
-        label_y.append((BASE - vals[-1] / vmax * (BASE - TOP) - 2, name, "val"))
-    tot_pts = " ".join(("M%.0f %s" if i == 0 else "L%.0f %s") % (x[i], y[i])
-                       for i in range(len(x)))
-    lines.append('<path class="accs" d="%s" fill="none" stroke-width="2"/>' % tot_pts)
-    label_y.append((TOP + 8, "total %s" % format(totals[-1], ","), "accv"))
-    # Cumulative lines end low and crowd there, so the label column cannot
-    # inherit their y positions verbatim.
-    for ly, text, cls in spread_labels(label_y, BASE + 8):
-        lines.append('<text x="%.0f" y="%.1f" font-size="9" class="%s ts">%s</text>'
-                     % (R + 4, ly, cls, text))
-    ev = []
-    seen = set()
-    for dte, _name in events:
-        if dte in seen or not (domain[0] <= dte <= domain[1]):
-            continue
-        seen.add(dte)
-        label = "graduated"
-        ex = x_date(dte, domain, L, R)
-        ev.append('<line class="rule" x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f" stroke-width="1" stroke-dasharray="3 3"/>' % (ex, TOP - 4, ex, BASE))
-        ev.append('<text x="%.1f" y="%.0f" font-size="9" class="lbl tm" transform="rotate(-90 %.1f %.0f)">%s</text>'
-                  % (ex - 3, BASE - 4, ex - 3, BASE - 4, label))
-    motion = ("\n  .trc{fill:%s;opacity:0;offset-path:path('%s')}\n"
-              "  @media (prefers-color-scheme:dark){.trc{fill:%s}}\n"
-              "  @media (prefers-reduced-motion:no-preference){\n"
-              "    .trc{animation:trc 2.6s cubic-bezier(.4,0,.2,1) .4s 1 both}\n"
-              "    @keyframes trc{0%%{opacity:0;offset-distance:0%%}\n"
-              "      8%%{opacity:.9}88%%{opacity:.9}\n"
-              "      100%%{opacity:0;offset-distance:100%%}}\n  }\n"
-              ) % (LIGHT["acc"], tot_pts, DARK["acc"])
-    return "\n".join([
-        svg_open(W, H, aria),
-        style_sheet(motion),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
-        '<line class="rule" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke-width="1"/>' % (L, BASE, R, BASE),
-        "\n".join(ev),
-        "\n".join(lines),
-        '<circle class="trc" r="3.2"/>',
-        "\n".join(month_ticks(domain, L, R, 176)),
-        '<text x="%.0f" y="20" font-size="11" class="lbl ts">cumulative authored commits per repo · monthly · %s → %s · not the eleven years above</text>'
-        % (L, domain[0], domain[1]),
-        '<text x="686" y="192" font-size="9.5" class="lbl te">as of %s</text>' % asof,
-        "</svg>", ""])
-
-
-def render_lifecycles(spans, domain, asof, aria):
-    """Interval ribbon. Bar ends are LAST PUSH — GitHub exposes no public
-    archive timestamp, so archived-ness rides the terminal glyph, not the date."""
-    W = 700
-    # L reserves the row-name column: repo names run to ~86px. Height is
-    # derived from the row count — a new source repo adds a row, and a fixed
-    # canvas would push the month-tick axis under the last bar.
-    L, R = 132.0, 686.0
-    TOP, PITCH = 52.0, 18.0   # TOP clears the legend at y=34 (labels ride -5)
-    spans = sorted(spans, key=lambda s: s[1])  # by created
-    AXIS = TOP + (len(spans) - 1) * PITCH + 20
-    H = int(AXIS + 32)
-    body = []
-    for i, (name, created, pushed, archived) in enumerate(spans):
-        y = TOP + i * PITCH
-        x0 = x_date(created, domain, L, R)
-        x1 = x_date(max(pushed, domain[0]), domain, L, R)
-        cls = "accs" if not archived else "bars"
-        body.append('<line class="%s" x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f" stroke-width="4" stroke-linecap="round"/>'
-                    % (cls, x0, y, x1, y))
-        if archived:
-            body.append('<rect class="ink" x="%.1f" y="%.1f" width="7" height="7"/>' % (x1 - 3.5, y - 3.5))
-        body.append('<text x="%.0f" y="%.1f" font-size="9.5" class="lbl te">%s</text>' % (L - 6, y + 3, name))
-        # Clamped: a repo created near the domain end starts its bar at the
-        # right edge, and the range label would run off the canvas.
-        span_txt = "%s → %s" % (created.strftime("%Y-%m"), pushed.strftime("%Y-%m"))
-        body.append('<text x="%.1f" y="%.1f" font-size="8.5" class="lbl ts">%s</text>'
-                    % (clamp_start(x0 + 4, span_txt, 8.5), y - 5, span_txt))
-    mo, rect = sweep_y_motion(int(AXIS - 40), "swy")
-    return "\n".join([
-        svg_open(W, H, aria),
-        style_sheet(mo),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
-        "\n".join(body),
-        rect,
-        "\n".join(month_ticks(domain, L, R, AXIS)),
-        '<text x="42" y="20" font-size="11" class="lbl ts">repository lifespans, creation to last push · ends are last push, not archive dates</text>',
-        '<text x="42" y="34" font-size="9.5" class="lbl ts">■ graduated (archived) · bars in blue are live · deleted repos are invisible at public caliber</text>',
-        '<text x="%.0f" y="%.0f" font-size="9.5" class="lbl te">as of %s</text>' % (R, H - 8, asof),
-        "</svg>", ""])
-
-
-def render_cadence(rel_lists, domain, asof, aria):
-    """Release dots on the shared axis. negentropy's 2 tags against 2,048
-    commits need the in-frame note or the figure quietly slanders the trunk."""
-    W = 700
-    # L reserves the lane-name column: names run to ~105px with their counts.
-    # Height follows the lane count: a repo's first release adds a lane, and a
-    # fixed canvas would drop the month-tick axis onto the last lane's tags.
-    L, R = 152.0, 686.0
-    TOP, PITCH = 46.0, 24.0
-    lanes = [(n, v) for n, v in sorted(rel_lists.items(), key=lambda kv: -len(kv[1])) if v]
-    AXIS = TOP + (len(lanes) - 1) * PITCH + 32   # clears the +15 tag baseline
-    H = int(AXIS + 32)
-    body = []
-    for i, (name, rels) in enumerate(lanes):
-        y = TOP + i * PITCH
-        rels = sorted(rels, key=lambda r: r["published_at"])
-        body.append('<line class="rule" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke-width="1"/>' % (L, y, R, y))
-        for j, r in enumerate(rels):
-            dt = parse_iso(r["published_at"]).replace(tzinfo=timezone.utc)
-            cx = x_date(dt.date(), domain, L, R)
-            dy = (j % 3 - 1) * 5
-            if r["prerelease"]:
-                body.append('<circle class="zero" cx="%.1f" cy="%.1f" r="3.4"/>' % (cx, y + dy))
-            else:
-                body.append('<circle class="%s" cx="%.1f" cy="%.1f" r="3.4"/>'
-                            % ("acc" if name == TRUNK else "bar", cx, y + dy))
-        # Endpoint tags. A lane can hold one release (first IS last -> one
-        # label), and two releases days apart put the two labels on top of each
-        # other, so the end label is only drawn when it clears the start one.
-        FS = 8.5
-        first, last = rels[0], rels[-1]
-        fx = x_date(parse_iso(first["published_at"])
-                    .replace(tzinfo=timezone.utc).date(), domain, L, R)
-        fx = clamp_start(fx + 3, first["tag_name"], FS)
-        body.append('<text x="%.1f" y="%.1f" font-size="%s" class="lbl ts">%s</text>'
-                    % (fx, y + 15, FS, first["tag_name"]))
-        if last is not first:
-            lx = x_date(parse_iso(last["published_at"])
-                        .replace(tzinfo=timezone.utc).date(), domain, L, R) - 3
-            if lx - text_w(last["tag_name"], FS) > fx + text_w(first["tag_name"], FS) + 4:
-                body.append('<text x="%.1f" y="%.1f" font-size="%s" class="lbl te">%s</text>'
-                            % (lx, y + 15, FS, last["tag_name"]))
-        body.append('<text x="%.0f" y="%.1f" font-size="9.5" class="lbl te">%s · %d</text>'
-                    % (L - 6, y + 3, name, len(rels)))
-    mo, rect = sweep_y_motion(int(AXIS - 40), "csw", delay=".5s")
-    return "\n".join([
-        svg_open(W, H, aria),
-        style_sheet(mo),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
-        "\n".join(body),
-        rect,
-        "\n".join(month_ticks(domain, L, R, AXIS)),
-        '<text x="42" y="20" font-size="11" class="lbl ts">releases on the commit timeline · hollow = pre-release · counts at left</text>',
-        '<text x="42" y="34" font-size="9.5" class="lbl ts">negentropy ships as merged PRs, not tags — it is a deployed service, not a distributed package</text>',
-        '<text x="%.0f" y="%.0f" font-size="9.5" class="lbl te">as of %s</text>' % (R, H - 8, asof),
-        "</svg>", ""])
-
-
-def render_streak(day_counts, run, dom, asof, aria):
-    """Rug with the best run bracketed, over a ROLLING window — a fixed span
-    bounds the byte count forever. `dom` is the window itself, not the full
-    domain: the bracketed `run` is a WINDOWED record computed against the same
-    pair (see RUG_DAYS / rug_dom), and a second span literal here would let the
-    axis and the bracket it carries describe different windows — x_date clamps,
-    so that failure pins the bracket to an edge instead of tripping the gate.
-    Zero days are drawn as a thin rule below the axis per contiguous run, not
-    per-day marks: in a rug the height channel IS the encoding, so a zero at
-    height 0 must still read as "nothing", but 550 individual slots would cost
-    more bytes than the data. Counted over authored commits in source
-    repositories — NOT the GitHub calendar, which also counts private work,
-    issues and reviews."""
-    W, H = 700, 164   # 164: month ticks at 142, as-of on its own line below
-    L, R, BASE = 42.0, 686.0, 122.0
-    # SPAN leaves the 36-48 band to the bracket's caption, which sits under the
-    # bracket rather than on the title's baseline.
-    SPAN = 70.0
-    rug_days = (dom[1] - dom[0]).days + 1
-    in_win = {d: n for d, n in day_counts.items() if dom[0] <= d <= dom[1]}
-    vmax = max(in_win.values()) or 1
-    ticks, runs = [], []
-    d, run0 = dom[0], None
-    while d <= dom[1]:
-        x = round(x_date(d, dom, L, R))
-        v = in_win.get(d, 0)
-        if v:
-            ticks.append("M%d %dV%d" % (x, BASE, BASE - max(math.sqrt(v / vmax) * SPAN, 2)))
-            if run0 is not None:
-                runs.append("M%d %dh%d" % (run0, BASE + 3, x - run0))
-                run0 = None
-        else:
-            if run0 is None:
-                run0 = x
-        d += timedelta(days=1)
-    if run0 is not None:
-        runs.append("M%d %dH%d" % (run0, BASE + 3, round(R)))
-    bx0, bx1 = round(x_date(run[0], dom, L, R)), round(x_date(run[1], dom, L, R))
-    ticks_css = ("\n  .tick{stroke:%s;fill:none;stroke-width:1.4}\n"
-                 "  @media (prefers-color-scheme:dark){.tick{stroke:%s}}"
-                 ) % (LIGHT["bar"], DARK["bar"])
-    motion = ticks_css + sweep_x_motion(max(bx1 - bx0, 2), "sbs", "1.8s",
-                                        ".5s", ".65", 15, 75)
-    return "\n".join([
-        svg_open(W, H, aria),
-        style_sheet(motion),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
-        '<line class="rule" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke-width="1"/>' % (L, BASE, R, BASE),
-        '<path class="tick" d="%s"/>' % " ".join(ticks),
-        '<path class="zero" d="%s"/>' % " ".join(runs),
-        '<line class="accs" x1="%d" y1="30" x2="%d" y2="30" stroke-width="1.6"/>'
-        '<line class="accs" x1="%d" y1="26" x2="%d" y2="34" stroke-width="1.6"/>'
-        '<line class="accs" x1="%d" y1="26" x2="%d" y2="34" stroke-width="1.6"/>'
-        % (bx0, bx1, bx0, bx0, bx1, bx1),
-        # Below the bracket, not above it: the run tracks a moving record, so a
-        # label on the title's baseline overprints the title whenever the run
-        # sits right of centre. The band between bracket and tick tops is its.
-        '<text x="%.1f" y="44" font-size="10.5" class="accv tm">%d days, %s → %s</text>'
-        % (clamp_mid((bx0 + bx1) / 2, "%d days, %s → %s"
-                     % ((run[1] - run[0]).days + 1, run[0], run[1]), 10.5),
-           (run[1] - run[0]).days + 1, run[0], run[1]),
-        '<rect class="sweep" x="%d" y="48" width="2.2" height="%.0f" rx="1.1"/>' % (bx0, BASE - 48),
-        "\n".join(month_ticks(dom, L, R, 142, step=3)),
-        '<text x="%.0f" y="20" font-size="11" class="lbl ts">one tick per day, latest %d · height ∝ √commits · authored commits in source repos, not the GitHub calendar</text>'
-        % (L, rug_days),
-        '<text x="%.0f" y="158" font-size="9.5" class="lbl te">as of %s</text>' % (R, asof),
-        "</svg>", ""])
-
-
-def render_latency(buckets, ecdf, stats, asof, aria):
-    """Log-bucket histogram + step ECDF. The in-frame header must carry the
-    caliber caveat — outside the fold, a beautiful latency figure reads as a
-    velocity brag."""
-    W, H = 700, 200
-    L, R, BASE = 42.0, 560.0, 158.0
-    ER = 686.0  # ECDF right axis
-    SPAN, MIN_BAR = 104.0, 2.0
-    n = len(buckets)
-    pitch = (R - L) / n
-    bw = round(pitch * 0.58, 1)
-    bmax = max(c for _, c in buckets) or 1
-    parts, labels = [], []
-    for i, (lab, c) in enumerate(buckets):
-        h = max(c / bmax * SPAN, MIN_BAR)
-        x = L + pitch * (i + 0.5) - bw / 2
-        parts.append('<rect class="bar" x="%.1f" y="%.2f" width="%.1f" height="%.2f" rx="2"/>'
-                     % (x, BASE - h, bw, h))
-        labels.append('<text x="%.1f" y="%.1f" font-size="9" class="val tm">%d</text>'
-                      % (L + pitch * (i + 0.5), BASE - h - 4, c))
-        labels.append('<text x="%.1f" y="174" font-size="8.5" class="lbl tm">%s</text>'
-                      % (L + pitch * (i + 0.5), html.escape(lab)))
-    pts = ["M%.1f %.1f" % (L, BASE)]  # the ECDF starts at 0% on the LEFT axis
-    for i, p in enumerate(ecdf):
-        x = L + pitch * (i + 0.5)
-        y = BASE - p / 100 * SPAN
-        pts.append("L%.1f %.1f" % (x, y))
-        pts.append("L%.1f %.1f" % (L + pitch * (i + 1.5) if i + 1 < n else ER, y))
-    med_x = L + pitch * (stats["med_i"] + 1.5)
-    hr_x = L + pitch * (stats["hour_i"] + 1.5)
-    mo, ring = landing_motion("ring", "lnr", med_x, BASE - 10, "1.5s", ".8s")
-    return "\n".join([
-        svg_open(W, H, aria),
-        style_sheet(mo),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
-        '<line class="rule" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke-width="1"/>' % (L, BASE, ER, BASE),
-        '<line class="rule" x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f" stroke-width="1"/>' % (ER, BASE, ER, BASE - SPAN),
-        "\n".join(parts),
-        '<path class="accs" d="%s" fill="none" stroke-width="1.8"/>' % " ".join(pts),
-        '<line class="accs" x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f" stroke-width="1" stroke-dasharray="2 3"/>' % (med_x, BASE, med_x, BASE - SPAN - 2),
-        '<text x="%.1f" y="%.0f" font-size="10" class="accv tm">median %s</text>' % (med_x, BASE - SPAN + 10, stats["med"]),
-        '<line class="vals" x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f" stroke-width="1" stroke-dasharray="2 3"/>' % (hr_x, BASE, hr_x, BASE - SPAN - 2),
-        '<text x="%.1f" y="%.0f" font-size="9.5" class="val tm">1 h</text>' % (hr_x, BASE - SPAN + 10),
-        ring,
-        "\n".join(labels),
-        '<text x="%.1f" y="%.0f" font-size="9" class="lbl te">100%%</text>' % (ER + 4, BASE - SPAN),
-        '<text x="%.1f" y="%.0f" font-size="9" class="lbl te">0%%</text>' % (ER + 4, BASE),
-        '<text x="%.0f" y="20" font-size="11" class="lbl ts">merged-PR lifetime in negentropy · %d merged, %d closed-unmerged excluded</text>'
-        % (L, stats["n"], stats["unmerged"]),
-        '<text x="%.0f" y="32" font-size="9.5" class="lbl ts">solo self-merge: unit size, not review speed · log buckets, tail compressed by design — longest was %s</text>'
-        % (L, stats["lat_max"]),
-        '<text x="%.0f" y="194" font-size="9.5" class="lbl te">as of %s</text>' % (R + 120, asof),
-        "</svg>", ""])
-
-
-def render_grammar(types_sorted, nonconf, total, under_one_pct_note, asof, aria):
-    """100-cell waffle: makes "77 of 100" countable. Types under one percent
-    earn no cell and are folded into the footer instead of stealing one. Height
-    is derived from content: the last waffle row and the last legend row both
-    have to fit inside the viewBox, or 10 percent of the figure silently
-    disappears."""
-    X0, Y0, P = 150.0, 44.0, 14.0
-    W = 700
-    H = max(Y0 + 10 * P + 26, Y0 + (len(types_sorted) + 2) * 14 + 26)
-    cells, legend = [], []
-    xi = yi = 0
-    used = 0
-
-    def emit(n):
-        nonlocal xi, yi, used
-        d = []
-        for _ in range(n):
-            if used >= 100:  # independent rounding could sum to 101
-                break
-            d.append("M%.0f %.0fh10v10h-10z" % (X0 + xi * P, Y0 + yi * P))
-            xi += 1
-            used += 1
-            if xi == 10:
-                xi, yi = 0, yi + 1
-        return d
-
-    for rank, (name, c) in enumerate(types_sorted):
-        d = emit(round(c / total * 100))
-        if d:
-            cells.append('<path class="%s" d="%s"/>' % ("acc" if rank == 0 else "bar", " ".join(d)))
-        legend.append('<text x="%.0f" y="%.0f" font-size="10" class="%s ts">%s %d</text>'
-                      % (X0 + 160, Y0 + rank * 14, "accv" if rank == 0 else "val", name, c))
-    # The non-conforming block takes every cell the types did not — exactly
-    # 100 cells are drawn, so "one cell = one percent" stays literally true.
-    filled = used  # snapshot: the open cells below drive the cursor to 100
-    zc = emit(100 - used)
-    mo, ring = landing_motion("ring", "grr",
-                              X0 + (filled % 10 - 0.5) * P, Y0 + (filled // 10) * P + 5,
-                              "1.5s", ".7s")
-    return "\n".join([
-        svg_open(W, H, aria),
-        style_sheet(mo),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
-        "\n".join(cells),
-        '<path class="zero" d="%s"/>' % " ".join(zc),
-        ring,
-        "\n".join(legend),
-        '<text x="%.0f" y="%.0f" font-size="10" class="val ts">none-parse %d</text>'
-        % (X0 + 160, Y0 + len(types_sorted) * 14, nonconf),
-        '<text x="%.0f" y="20" font-size="11" class="lbl ts">commit subjects by Conventional Commits type · one cell = one percent of %s</text>'
-        % (42, format(total, ",")),
-        '<text x="%.0f" y="34" font-size="9.5" class="lbl ts">open cells do not parse as Conventional Commits · %s</text>'
-        % (42, under_one_pct_note),
-        '<text x="%.0f" y="%.0f" font-size="9.5" class="lbl te">as of %s</text>' % (686, H - 8, asof),
+        '<text x="16" y="22" font-size="10.5" class="ink ts">weekday × hour · 04→03</text>',
+        '<text x="414" y="22" font-size="9" class="lbl te">%s → %s</text>' % (domain[0], domain[1]),
+        '<text x="16" y="186" font-size="9.5" class="lbl ts">peak %s %02d:00 (%d) · weekends %.1f%%</text>'
+        % (wk[peak[0]], peak[1], weekhours[peak], wknd / tot * 100),
+        '<text x="414" y="186" font-size="9" class="lbl te">as of %s</text>' % asof,
         "</svg>", ""])
 
 
@@ -1069,15 +580,15 @@ def render_tongues(lang_all, lang_src, gen_site, zero_repos, asof, aria):
     """Slope chart between two rankings. The honesty problem IS the content:
     GitHub's language endpoint says HTML (a generated static site); drop that
     one named repo and it says Python. Both conditions, not a silent pick."""
-    W, H = 700, 196
-    XL, XR = 210.0, 470.0
+    W, H = 430, 200
+    XL, XR = 138.0, 292.0
     total_all = sum(lang_all.values()) or 1
     total_src = sum(lang_src.values()) or 1
     names = sorted(set(lang_all) | set(lang_src),
                    key=lambda n: -lang_src.get(n, 0))[:7]
     if "HTML" not in names and lang_all.get("HTML"):
         names.append("HTML")
-    TOP, STEP, SPAN = 44.0, 19.0, 116.0
+    TOP, SPAN = 52.0, 102.0
     share_all = {n: lang_all.get(n, 0) / total_all for n in names}
     share_src = {n: lang_src.get(n, 0) / total_src for n in names}
     ymax = max(list(share_all.values()) + list(share_src.values())) or 1
@@ -1093,7 +604,7 @@ def render_tongues(lang_all, lang_src, gen_site, zero_repos, asof, aria):
         body.append('<line class="%s" x1="%.0f" y1="%.1f" x2="%.0f" y2="%.1f" stroke-width="1.6"/>'
                     % ("accs" if acc else "bars", XL, y1, XR, y2))
         dot = "acc" if acc else "bar"
-        body.append('<circle class="%s" cx="%.0f" cy="%.1f" r="2.4"/><circle class="%s" cx="%.0f" cy="%.1f" r="2.4"/>'
+        body.append('<circle class="%s" cx="%.0f" cy="%.1f" r="2.2"/><circle class="%s" cx="%.0f" cy="%.1f" r="2.2"/>'
                     % (dot, XL, y1, dot, XR, y2))
         left.append((y1 + 3, "%s %.1f%%" % (n, share_all[n] * 100), "lbl"))
         right.append((y2 + 3, "%s %.1f%%" % (n, share_src[n] * 100),
@@ -1101,85 +612,23 @@ def render_tongues(lang_all, lang_src, gen_site, zero_repos, asof, aria):
     # Both rankings have a long tail that converges on ~0%, so several labels
     # land within a couple of pixels of each other and print as one blob. The
     # dots stay on the true value; only the label column is de-overlapped.
-    for ly, txt, cls in spread_labels(left, TOP + SPAN + 5):
-        body.append('<text x="%.0f" y="%.1f" font-size="10" class="%s te">%s</text>'
+    for ly, txt, cls in spread_labels(left, TOP + SPAN + 5, gap=10.5):
+        body.append('<text x="%.0f" y="%.1f" font-size="9.5" class="%s te">%s</text>'
                     % (XL - 8, ly, cls, txt))
-    for ly, txt, cls in spread_labels(right, TOP + SPAN + 5):
-        body.append('<text x="%.0f" y="%.1f" font-size="10" class="%s ts">%s</text>'
+    for ly, txt, cls in spread_labels(right, TOP + SPAN + 5, gap=10.5):
+        body.append('<text x="%.0f" y="%.1f" font-size="9.5" class="%s ts">%s</text>'
                     % (XR + 8, ly, cls, txt))
-    others_a = 1 - sum(share_all.values())
-    others_s = 1 - sum(share_src.values())
     return "\n".join([
         svg_open(W, H, aria),
         style_sheet(),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
+        '<rect class="card" x="0.5" y="0.5" width="%d" height="%d" rx="6"/>' % (W - 1, H - 1),
         "\n".join(body),
-        '<text x="%.0f" y="%.0f" font-size="10" class="lbl tm">as GitHub counts it</text>' % (XL, 32),
-        '<text x="%.0f" y="%.0f" font-size="10" class="lbl tm">excluding %s</text>' % (XR, 32, gen_site),
-        '<text x="%.0f" y="176" font-size="9.5" class="lbl ts">others %.1f%% / %.1f%% · bytes measure committed source size, not authorship or effort · %s</text>'
-        % (42, others_a * 100, others_s * 100,
-           ("no counted bytes: " + ", ".join(zero_repos)) if zero_repos else "no zero-byte source repos"),
-        '<text x="%.0f" y="20" font-size="11" class="lbl ts">language byte share under two conditions · %s is generated static-site output</text>' % (42, gen_site),
-        '<text x="%.0f" y="190" font-size="9.5" class="lbl te">as of %s</text>' % (686, asof),
-        "</svg>", ""])
-
-
-def render_upstream(items, pub_prs, asof, aria):
-    """Named-event ledger. n=6: any aggregate destroys the only value. The
-    in-frame denominator is what keeps a full-width figure honest about a
-    small number."""
-    W = 700
-    L, R = 42.0, 686.0
-    FS, TOP, PITCH = 9.0, 40.0, 15.0
-    rows = sorted(items, key=lambda it: it["created_at"])
-    # One row per PR. A two-row alternation cannot separate this data: these
-    # arrive in clusters (two of six land eleven days apart), and two ~200px
-    # labels sharing a baseline print on top of each other. Row count is bounded
-    # by the ext_prs <= 10 guard, so the figure simply grows a row instead.
-    BASE = TOP + (len(rows) - 1) * PITCH + 16
-    H = int(BASE + 50)
-    d0 = parse_iso(rows[0]["created_at"]).date()
-    d1 = parse_iso(rows[-1]["created_at"]).date()
-    if d1 == d0:  # single PR (or several on one day): give the axis some span
-        d0 -= timedelta(days=15)
-        d1 += timedelta(days=15)
-    dom = (d0, d1)
-    body = []
-    for i, it in enumerate(rows):
-        dt = parse_iso(it["created_at"]).date()
-        x = x_date(dt, dom, L, R)
-        y = TOP + i * PITCH
-        slug = it["repository_url"].split("/repos/")[1]
-        merged = bool(it["pull_request"]["merged_at"])
-        body.append('<line class="rule" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.0f" stroke-width="1" stroke-dasharray="2 3"/>'
-                    % (x, y + 4, x, BASE))
-        if merged:
-            body.append('<circle class="%s" cx="%.1f" cy="%.1f" r="3.6"/>'
-                        % ("acc" if slug.split("/")[0] == DIFY_OWNER else "bar", x, y))
-        else:
-            body.append('<circle class="zero" cx="%.1f" cy="%.1f" r="3.6"/>' % (x, y))
-        txt = "%s#%d · %s · %s" % (slug, it["number"],
-                                   "merged" if merged else "closed unmerged",
-                                   it["created_at"][:10])
-        # Label goes right of its dot, or left when that would overflow; each
-        # row owns its baseline, so within-row is the only collision possible.
-        if x + 7 + text_w(txt, FS) <= R:
-            body.append('<text x="%.1f" y="%.1f" font-size="%s" class="%s ts">%s</text>'
-                        % (x + 7, y + 3, FS, "val" if merged else "lbl", txt))
-        else:
-            body.append('<text x="%.1f" y="%.1f" font-size="%s" class="%s te">%s</text>'
-                        % (x - 7, y + 3, FS, "val" if merged else "lbl", txt))
-    return "\n".join([
-        svg_open(W, H, aria),
-        style_sheet(),
-        '<rect class="bg" width="%d" height="%d" rx="6"/>' % (W, H),
-        '<line class="rule" x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke-width="1"/>' % (L, BASE, R, BASE),
-        "\n".join(body),
-        "\n".join(month_ticks(dom, L, R, BASE + 14, step=3)),
-        '<text x="%.0f" y="%.0f" font-size="9.5" class="lbl ts">%d external public PRs — %.1f%% of %s public PRs; the rest are my own repositories</text>'
-        % (42, BASE + 32, len(rows), len(rows) / pub_prs * 100, format(pub_prs, ",")),
-        '<text x="%.0f" y="20" font-size="11" class="lbl ts">pull requests into code I do not own · hollow = closed unmerged · blue = Dify ecosystem</text>' % 42,
-        '<text x="%.0f" y="%.0f" font-size="9.5" class="lbl te">as of %s</text>' % (686, H - 8, asof),
+        '<text x="%.0f" y="37" font-size="9.5" class="lbl tm">all source repos</text>' % XL,
+        '<text x="%.0f" y="37" font-size="9.5" class="lbl tm">excl. static site</text>' % XR,
+        '<text x="16" y="22" font-size="10.5" class="ink ts">language share · source bytes</text>',
+        '<text x="414" y="22" font-size="9" class="lbl te">excl. %s</text>' % gen_site,
+        '<text x="16" y="186" font-size="9.5" class="lbl ts">bytes measure source size, not effort</text>',
+        '<text x="414" y="186" font-size="9" class="lbl te">as of %s</text>' % asof,
         "</svg>", ""])
 # ------------------------------------------------------------ sanitizer ----
 BANNED = re.compile(r'infinite|repeatCount\s*=\s*["\']indefinite')
@@ -1334,18 +783,6 @@ def growth_shape(values, years):
     }
 
 
-def zero_runs(hours):
-    """Contiguous runs of true-zero hours along the 04→03 axis, as [(lo, hi)]."""
-    runs, run = [], []
-    for h in HOUR_ORDER:
-        if hours[h] == 0:
-            run.append(h)
-        elif run:
-            runs.append((run[0], run[-1]))
-            run = []
-    return runs + ([(run[0], run[-1])] if run else [])
-
-
 def oxford_join(parts, sep, last):
     if len(parts) < 2:
         return "".join(parts)
@@ -1372,34 +809,6 @@ def growth_alt(f, values, years):
             % (years[0], years[-1], series, zc, dc))
 
 
-def rhythm_alt(f, hours):
-    order = HOUR_ORDER
-    seq = ", ".join(str(hours[h]) for h in order)
-    total = sum(hours.values())
-    ph = max(hours, key=lambda h: hours[h])
-    pv = hours[ph]
-    runs = zero_runs(hours)
-    last = (RHYTHM_ORIGIN + 23) % 24
-    if f == EN:
-        zc = ("" if not runs else " %s exactly zero, drawn as open slots below the axis." % (
-            oxford_join(["%02d:00 to %02d:59" % r for r in runs], ", ", " and ") +
-            (" is" if len(runs) == 1 and runs[0][0] == runs[0][1] else " are")))
-        return ("Histogram of %s open-source commits by hour of day, Asia/Shanghai, axis "
-                "running %02d:00 through %02d:00 so the night block stays contiguous. Values "
-                "by hour from %02d:00: %s.%s Peak %02d:00 with %d commits, %.1f percent of "
-                "all commits, %.2f times a flat baseline. Bars below the 2.5-pixel minimum "
-                "height are drawn at that minimum."
-                % (format(total, ","), RHYTHM_ORIGIN, last, RHYTHM_ORIGIN, seq, zc,
-                   ph, pv, pv / total * 100, pv / (total / 24)))
-    zc = "" if not runs else "%s 为真实零值（基线下方空槽）。" % "、".join(
-        "%02d:00–%02d:59" % r for r in runs)
-    return ("开源提交按小时分布直方图（共 %s 条，Asia/Shanghai，横轴自 %02d:00 起至 %02d:00，"
-            "使夜间块连续）。自 %02d:00 起逐小时数值：%s。%s峰值 %02d:00 共 %d 条——占全部提交 "
-            "%.1f%%，为平坦基线的 %.2f 倍。低于最小可见高度 2.5 像素的柱按最小高度绘制。"
-            % (format(total, ","), RHYTHM_ORIGIN, last, RHYTHM_ORIGIN, seq, zc,
-               ph, pv, pv / total * 100, pv / (total / 24)))
-
-
 def ground_alt(f, counts, rel, archived):
     rows = sorted(counts.items(), key=lambda kv: -kv[1])
     total = sum(counts.values())
@@ -1407,16 +816,15 @@ def ground_alt(f, counts, rel, archived):
     share = rows[0][1] / total * 100
     rel_rows = [(n, c) for n, c in sorted(rel.items(), key=lambda kv: -kv[1]) if c]
     if f == EN:
-        arc = ("" if not archived else " %s %s archived — %s graduated into the negentropy trunk."
-               % (oxford_join(archived, ", ", " and "), "is" if len(archived) == 1 else "are",
-                  "it" if len(archived) == 1 else "they"))
+        arc = ("" if not archived else " %s %s archived."
+               % (oxford_join(archived, ", ", " and "), "is" if len(archived) == 1 else "are"))
         return ("Horizontal bar chart, commits per source repository, sorted: %s. Total %s "
                 "commits and %d releases across %d source repositories; %s is %.1f percent of "
                 "commits. Releases: %s.%s"
                 % ("; ".join("%s %s" % (n, format(v, ",")) for n, v in rows),
                    format(total, ","), rtot, len(counts), rows[0][0], share,
                    ", ".join("%s %d" % r for r in rel_rows), arc))
-    arc = ("" if not archived else "%s 已归档——毕业并入 negentropy 主干。"
+    arc = ("" if not archived else "%s 已归档。"
            % "、".join(archived))
     return ("各源仓库提交量水平条形图（降序）：%s。共 %s 条提交、%d 个 release、%d 个源仓库；"
             "%s 占 %.1f%%。Release 分布：%s。%s"
@@ -1453,137 +861,6 @@ def punchcard_alt(f, weekhours, domain, wknd, wd_days, we_days):
             % (format(tot, ","), domain[0], domain[1], "、".join(str(v) for v in wd_tot),
                day_names[peak[0]], peak[1], weekhours[peak], empty,
                format(wknd, ","), wknd / tot * 100, 2 / 7 * 100))
-
-
-def surplus_alt(f, wd_hour, we_hour, wd_days, we_days, domain):
-    order = HOUR_ORDER
-    wd_seq = ", ".join("%.1f" % (wd_hour[h] / wd_days) for h in order)
-    we_seq = ", ".join("%.1f" % (we_hour[h] / we_days) for h in order)
-    wd_peak_h = max(range(24), key=lambda h: wd_hour[h])
-    we_peak_h = max(range(24), key=lambda h: we_hour[h])
-    if f == EN:
-        return ("Two step curves on one hour-of-day axis running 04:00 to 03:00, "
-                "Asia/Shanghai, %s to %s, normalised to commits per day of that kind so "
-                "%d weekdays and %d weekend days are comparable. Weekday rate by hour from "
-                "04:00: %s. Weekend rate: %s. Weekday peak %02d:00 at %.1f per day; "
-                "weekend peak %02d:00 at %.1f. Data: GitHub."
-                % (domain[0], domain[1], wd_days, we_days, wd_seq, we_seq,
-                   wd_peak_h, wd_hour[wd_peak_h] / wd_days, we_peak_h, we_hour[we_peak_h] / we_days))
-    return ("同一小时轴（04:00 至 03:00，Asia/Shanghai，%s 至 %s）上的两条阶梯曲线，"
-            "按「该类日」归一为日均提交，使 %d 个工作日与 %d 个周末日可比。工作日自 04:00 起"
-            "逐小时速率：%s。周末：%s。工作日峰值 %02d:00（日均 %.1f 条）；周末峰值 %02d:00"
-            "（日均 %.1f 条）。数据：GitHub。"
-            % (domain[0], domain[1], wd_days, we_days, wd_seq, we_seq,
-               wd_peak_h, wd_hour[wd_peak_h] / wd_days, we_peak_h, we_hour[we_peak_h] / we_days))
-
-
-def accrual_alt(f, monthly, domain, events, final_total):
-    """`events` is [(date, repo_name)] for the archived repos. The graduation
-    sentence is derived from it, never hardcoded: a third archival, or the two
-    dates drifting apart, must change the prose rather than silently make it a
-    lie. The count and the names both come off the list."""
-    names = sorted({n for n, _ in monthly})
-    finals = {n: sum(v for (nm, _), v in monthly.items() if nm == n) for n in names}
-    by_date = {}
-    for dte, nm in sorted(events):
-        by_date.setdefault(dte, []).append(nm)
-    if f == EN:
-        ev_txt = " ".join(
-            "On %s %s flatten%s and the trunk keeps rising: %s graduated into the "
-            "negentropy trunk that day." % (
-                d, oxford_join(nms, ", ", " and "), "" if len(nms) > 1 else "s",
-                "they" if len(nms) > 1 else "it")
-            for d, nms in by_date.items())
-        return ("Cumulative authored commits per source repository at monthly resolution, "
-                "%s to %s — a window of about %d months, not the eleven years shown above. "
-                "Final totals: %s; all repos together %s. %s Data: GitHub."
-                % (domain[0], domain[1], round((domain[1] - domain[0]).days / 30.44),
-                   ", ".join("%s %s" % (n, format(finals[n], ",")) for n in names),
-                   format(final_total, ","), ev_txt))
-    ev_txt = "".join("%s，%s 走平、主干继续上升：该日毕业并入 negentropy 主干。"
-                     % (d, "、".join(nms)) for d, nms in by_date.items())
-    return ("各源仓库累计提交折线（月分辨率，%s 至 %s——约 %d 个月窗口，不是上方那张十一年图）。"
-            "期末合计：%s；全部仓库共 %s。%s数据：GitHub。"
-            % (domain[0], domain[1], round((domain[1] - domain[0]).days / 30.44),
-               "；".join("%s %s" % (n, format(finals[n], ",")) for n in names),
-               format(final_total, ","), ev_txt))
-
-
-def lifecycles_alt(f, spans, domain):
-    if f == EN:
-        rows = "; ".join("%s created %s, last push %s, %s" % (
-            n, c.strftime("%Y-%m-%d"), p.strftime("%Y-%m-%d"),
-            "archived (graduated)" if a else "active") for n, c, p, a in spans)
-        return ("Timeline ribbon, one row per source repository from creation to last push, "
-                "%s to %s. %s. Bar ends mark last push — the closest public proxy for "
-                "archival, because GitHub exposes no archive timestamp; archived-ness rides "
-                "the square terminal glyph instead. Repositories deleted before today are "
-                "invisible at public caliber. Data: GitHub."
-                % (domain[0], domain[1], rows))
-    rows = "；".join("%s 创建于 %s，最后推送 %s，%s" % (
-        n, c.strftime("%Y-%m-%d"), p.strftime("%Y-%m-%d"),
-        "已归档（毕业）" if a else "活跃") for n, c, p, a in spans)
-    return ("仓库生命周期色带，每行一个源仓库，自创建至最后推送，%s 至 %s。%s。条形终点是"
-            "最后推送——归档的最近公开代理，因为 GitHub 不公开归档时间戳；归档与否由方形"
-            "终端图元承载。已被删除的仓库在公开口径下不可见。数据：GitHub。"
-            % (domain[0], domain[1], rows))
-
-
-def streak_alt(f, act, zeros, best, dom, rug_days):
-    if f == EN:
-        return ("Rug plot, one tick per day over the latest %d days, %s to %s; tick height "
-                "is the square root of that day's authored-commit count. %d days carry at "
-                "least one commit (%.0f percent); the %d empty ones are drawn as a thin "
-                "rule below the axis, one segment per gap. The longest unbroken run inside "
-                "this window is %d days, %s to %s, marked with a bracket. Counted over "
-                "authored commits in source repositories — the same population as every "
-                "other commit figure here, and narrower than the GitHub contributions "
-                "calendar, which also counts private work, issues and reviews. Data: GitHub."
-                % (rug_days, dom[0], dom[1], act, act / rug_days * 100, zeros,
-                   (best[1] - best[0]).days + 1, best[0], best[1]))
-    return ("一维 rug 图，取最近 %d 天（%s 至 %s），每天一根刻度，高度为当日署名提交数的平方根。"
-            "%d 天有至少一条提交（%.0f%%）；其余 %d 天画作基线下方的细线，每个空档一段。窗口内"
-            "最长连续区间 %d 天（%s 至 %s），以括号标出。口径为源仓库内我署名的提交——与本页其他"
-            "提交图同一总体，且窄于 GitHub 贡献日历（后者还计入私有工作、issue 与 review）。数据：GitHub。"
-            % (rug_days, dom[0], dom[1], act, act / rug_days * 100, zeros,
-               (best[1] - best[0]).days + 1, best[0], best[1]))
-
-
-def latency_alt(f, buckets, stats, pct_hour):
-    if f == EN:
-        rows = ", ".join("%s %d" % (lab, c) for lab, c in buckets)
-        return ("Histogram of merged pull-request lifetime in negentropy with a step "
-                "cumulative curve on a right-hand zero-to-hundred-percent axis. %d merged "
-                "pull requests, log-spaced buckets: %s. Median %s; 90th percentile %s; "
-                "%.0f percent merge within an hour; the longest waited %s. %d further "
-                "closed pull requests were never merged and are excluded. This is a solo "
-                "self-merge repository: the lifetime measures how small a change unit is, "
-                "not how fast a review is. Data: GitHub."
-                % (stats["n"], rows, stats["med"], stats["p90"], pct_hour,
-                   stats["lat_max"], stats["unmerged"]))
-    rows = "、".join("%s %d" % (lab, c) for lab, c in buckets)
-    return ("negentropy 已合并 PR 的生存时间直方图，右侧带 0–100%% 阶梯累积曲线。共 %d 个已合并"
-            "PR，对数分箱：%s。中位 %s；90 分位 %s；%.0f%% 一小时内合并；最长等待 %s。另有 %d 个"
-            "已关闭未合并的 PR，未计入。这是单人自合并仓库：生存时间量的是变更单元有多小，"
-            "不是评审有多快。数据：GitHub。"
-            % (stats["n"], rows, stats["med"], stats["p90"], pct_hour,
-               stats["lat_max"], stats["unmerged"]))
-
-
-def grammar_alt(f, types_sorted, nonconf, total):
-    rows = ", ".join("%s %d" % (n, c) for n, c in types_sorted)
-    if f == EN:
-        return ("Waffle chart of one hundred cells, each cell one percent of %s authored "
-                "commit subjects classified by Conventional Commits prefix. %s. %d subjects "
-                "do not parse as Conventional Commits and are drawn as open cells. The "
-                "accented block is %s, the largest type at %s of all subjects. Data: GitHub."
-                % (format(total, ","), rows, nonconf, types_sorted[0][0],
-                   f"{types_sorted[0][1] / total * 100:.1f} percent"))
-    return ("一百格华夫图，每格代表 %s 条署名提交主题的百分之一，按 Conventional Commits "
-            "前缀分类。%s。%d 条主题不能解析为 Conventional Commits，画作空心格。着色块为 "
-            "%s——最大类型，占全部主题的 %.1f%%。数据：GitHub。"
-            % (format(total, ","), "、".join("%s %d" % (n, c) for n, c in types_sorted),
-               nonconf, types_sorted[0][0], types_sorted[0][1] / total * 100))
 
 
 def tongues_alt(f, lang_all, lang_src, gen_site, zero_repos):
@@ -1631,74 +908,6 @@ def tongues_alt(f, lang_all, lang_src, gen_site, zero_repos):
                shift_zh,
                ("无计入字节的仓库：" + "、".join(zero_repos) + "。") if zero_repos
                else "每个源仓库均有计入字节。"))
-
-
-def upstream_alt(f, items, pub_prs):
-    rows = sorted(items, key=lambda it: it["created_at"])
-    if f == EN:
-        ledger = "; ".join("%s#%d, %s, %s" % (
-            it["repository_url"].split("/repos/")[1], it["number"],
-            "merged" if it["pull_request"]["merged_at"] else "closed unmerged",
-            it["created_at"][:10]) for it in rows)
-        return ("Dot ledger of %d public pull requests to repositories owned by others, "
-                "%s to %s. %s. These are %.1f percent of %s public pull requests; the rest "
-                "are to my own repositories. Data: GitHub is:public search."
-                % (len(rows), rows[0]["created_at"][:10], rows[-1]["created_at"][:10],
-                   ledger, len(rows) / pub_prs * 100, format(pub_prs, ",")))
-    ledger = "；".join("%s#%d，%s，%s" % (
-        it["repository_url"].split("/repos/")[1], it["number"],
-        "已合并" if it["pull_request"]["merged_at"] else "关闭未合并",
-        it["created_at"][:10]) for it in rows)
-    return ("提交给他人仓库的公开 PR 点账本，%s 至 %s。%s。它们占 %s 个公开 PR 的 %.1f%%；"
-            "其余都提交给我自己的仓库。数据：GitHub is:public 检索。"
-            % (rows[0]["created_at"][:10], rows[-1]["created_at"][:10],
-               ledger, format(pub_prs, ","), len(rows) / pub_prs * 100))
-
-
-def cadence_alt(f, rel_lists, domain, trunk_commits, rel_total):
-    lanes = sorted(((n, sorted(v, key=lambda r: r["published_at"]))
-                    for n, v in rel_lists.items() if v),
-                   key=lambda kv: (-len(kv[1]), kv[0]))
-    # The trunk sentence carries two numbers that MOVE — negentropy is the
-    # active repo, so a literal here would have the alt contradict the
-    # neg_commits marker rendered beside it within a month.
-    trunk_rels = len(rel_lists.get(TRUNK, ()))
-    if f == EN:
-        rows = "; ".join(
-            "%s: %d releases, %s on %s through %s on %s%s" % (
-                n, len(v), v[0]["tag_name"], v[0]["published_at"][:10],
-                v[-1]["tag_name"], v[-1]["published_at"][:10],
-                "" if not all(r["prerelease"] for r in v) else ", all pre-releases")
-            for n, v in lanes)
-        return ("Dot timeline of %d public releases across %d repositories on one shared "
-                "date axis, %s to %s. %s. Hollow dots are pre-releases. %s shows only its "
-                "%d release candidates against %s commits because it is a deployed "
-                "service, not a distributed package — its shipping unit is the merged "
-                "pull request, not the tag. Data: GitHub."
-                % (rel_total, len(lanes), domain[0], domain[1], rows,
-                   TRUNK, trunk_rels, format(trunk_commits, ",")))
-    rows = "；".join(
-        "%s %d 个 release，%s（%s）至 %s（%s）%s" % (
-            n, len(v), v[0]["tag_name"], v[0]["published_at"][:10],
-            v[-1]["tag_name"], v[-1]["published_at"][:10],
-            "" if not all(r["prerelease"] for r in v) else "，全部为预发布")
-        for n, v in lanes)
-    return ("各仓库公开 release 的点式时间线（共用日期轴，%s 至 %s）。%s。空心点为预发布。"
-            "%s 在 %s 条提交面前只有 %d 个 rc，因为它是部署型服务而非分发包——"
-            "它的交付单元是已合并 PR，不是 tag。数据：GitHub。"
-            % (domain[0], domain[1], rows,
-               TRUNK, format(trunk_commits, ","), trunk_rels))
-
-
-LAT_EDGES = [1, 2, 5, 15, 60, 240, 1440, float("inf")]
-LAT_LABELS = ["<1m", "1-2", "2-5", "5-15", "15-60m", "1-4h", "4-24h", ">24h"]
-
-
-def bucket_of(m):
-    for i, e in enumerate(LAT_EDGES):
-        if m <= e:
-            return i
-    return len(LAT_EDGES) - 1
 
 
 RUG_DAYS = 400
@@ -1931,48 +1140,6 @@ def refresh():
     for (wd, h), n in weekhours.items():
         (we_hour if wd >= 5 else wd_hour)[h] += n
     we_peak = max(we_hour, key=lambda h: we_hour[h])
-    monthly = Counter()
-    for name, lst in repo_commits.items():
-        for c in lst:
-            dt = parse_iso_local(c["commit"]["author"]["date"])
-            monthly[(name, dt.date().replace(day=1))] += 1
-    # Graduation events for the accrual figure: pushed_at of the archived repos is
-    # the closest public proxy (GitHub exposes no archive timestamp); the renderer
-    # labels the axis "last push", never "archived on".
-    grad_events = [
-        (parse_iso(r["pushed_at"]).date(), r["name"])
-        for r in repos if r["archived"] and r["name"] in repo_commits
-    ]
-    spans = [
-        (r["name"],
-         parse_iso(r["created_at"]).date(),
-         parse_iso(r["pushed_at"]).date(),
-         r["archived"])
-        for r in repos if r["name"] in repo_commits
-    ]
-    lat_buckets = [(LAT_LABELS[i], sum(1 for m in lifetimes if bucket_of(m) == i))
-                   for i in range(len(LAT_LABELS))]
-
-
-    def ecdf_points():
-        cum, out = 0, []
-        for i, (_, c) in enumerate(lat_buckets):
-            cum += c
-            out.append(cum / len(lifetimes) * 100)
-        return out
-
-
-    lat_stats = {
-        "n": neg_pr,
-        "unmerged": pr_unmerged,
-        "med": human_duration(neg_median),
-        "p90": human_duration(p90_lat),
-        "med_i": next(i for i, m in enumerate(LAT_EDGES) if neg_median <= m),
-        "hour_i": LAT_EDGES.index(60),
-        "lat_max": human_duration(lat_max_min),
-    }
-
-
     rug_dom = (DOMAIN[1] - timedelta(days=RUG_DAYS - 1), DOMAIN[1])
     rug_act, rug_best_n, rug_run = windowed_run(rug_dom)
 
@@ -2060,60 +1227,28 @@ def refresh():
             f"{sorted(set(facts) - set(FACT_KEYS))} — refusing")
 
     ground_counts = {k: len(v) for k, v in repo_commits.items()}
-    types_under_one_pct = [n for n, c in types_sorted if c / commits_total < 0.01]
     # In-frame text is English-only: one SVG serves both READMEs (the zh file
     # references the same assets by absolute URL). Per-language phrasing lives in
     # the alt text, which is derived per README.
-    under_one_pct_note = ("%d types under one percent each: %s — folded here, not drawn"
-                % (len(types_under_one_pct), ", ".join(types_under_one_pct))) if types_under_one_pct else "no types under one percent"
     ALTS = {
         "growth": {f: growth_alt(f, values, years) for f in README_FILES},
-        "rhythm": {f: rhythm_alt(f, hours) for f in README_FILES},
-        "ground": {f: ground_alt(f, ground_counts, rel_counts, archived_names)
-                   for f in README_FILES},
         "punchcard": {f: punchcard_alt(f, weekhours, DOMAIN, wknd, wd_days, we_days)
                       for f in README_FILES},
-        "surplus": {f: surplus_alt(f, wd_hour, we_hour, wd_days, we_days, DOMAIN)
-                    for f in README_FILES},
-        "accrual": {f: accrual_alt(f, monthly, DOMAIN, grad_events, commits_total)
-                    for f in README_FILES},
-        "lifecycles": {f: lifecycles_alt(f, spans, DOMAIN) for f in README_FILES},
-        "cadence": {f: cadence_alt(f, rel_lists, DOMAIN,
-                                   len(repo_commits.get(TRUNK, ())), rel_total)
-                    for f in README_FILES},
-        "streak": {f: streak_alt(f, rug_act, RUG_DAYS - rug_act, rug_run, rug_dom, RUG_DAYS)
+        "ground": {f: ground_alt(f, ground_counts, rel_counts, archived_names)
                    for f in README_FILES},
-        "latency": {f: latency_alt(f, lat_buckets, lat_stats, pct_hour)
-                    for f in README_FILES},
-        "grammar": {f: grammar_alt(f, types_sorted, commits_total - conv, commits_total)
-                    for f in README_FILES},
         "tongues": {f: tongues_alt(f, lang_all, lang_src, GEN_SITE, zero_byte_repos)
                     for f in README_FILES},
-        "upstream": {f: upstream_alt(f, ext_items, pub_prs) for f in README_FILES},
     }
     if set(ALTS) != set(FIG_SPEC):
         die(f"alt text missing for figure(s) {sorted(set(FIG_SPEC) - set(ALTS))} — refusing")
 
     figures = {
-        FIG_SPEC["growth"][0]: render_growth(values, years, asof, ALTS["growth"][EN]),
-        FIG_SPEC["rhythm"][0]: render_rhythm(hours, asof, ALTS["rhythm"][EN]),
-        FIG_SPEC["ground"][0]: render_ground(ground_counts, rel_counts, asof, ALTS["ground"][EN]),
+        FIG_SPEC["growth"][0]: render_growth(values, years, asof, ALTS["growth"][EN], streak=streak),
         FIG_SPEC["punchcard"][0]: render_punchcard(weekhours, DOMAIN, asof, ALTS["punchcard"][EN]),
-        FIG_SPEC["surplus"][0]: render_surplus(wd_hour, we_hour, wd_days, we_days, DOMAIN, asof,
-                                               ALTS["surplus"][EN]),
-        FIG_SPEC["accrual"][0]: render_accrual(monthly, grad_events, DOMAIN, asof, ALTS["accrual"][EN]),
-        FIG_SPEC["lifecycles"][0]: render_lifecycles(spans, DOMAIN, asof, ALTS["lifecycles"][EN]),
-        FIG_SPEC["cadence"][0]: render_cadence(rel_lists, DOMAIN, asof, ALTS["cadence"][EN]),
-        FIG_SPEC["streak"][0]: render_streak(day_counts, rug_run, rug_dom, asof,
-                                             ALTS["streak"][EN]),
-        FIG_SPEC["latency"][0]: render_latency(lat_buckets, ecdf_points(), lat_stats, asof,
-                                               ALTS["latency"][EN]),
-        FIG_SPEC["grammar"][0]: render_grammar(types_sorted, commits_total - conv, commits_total,
-                                               under_one_pct_note, asof,
-                                               ALTS["grammar"][EN]),
+        FIG_SPEC["ground"][0]: render_ground(ground_counts, rel_counts, asof, ALTS["ground"][EN],
+                                             archived_names=archived_names),
         FIG_SPEC["tongues"][0]: render_tongues(lang_all, lang_src, GEN_SITE, zero_byte_repos,
                                                asof, ALTS["tongues"][EN]),
-        FIG_SPEC["upstream"][0]: render_upstream(ext_items, pub_prs, asof, ALTS["upstream"][EN]),
     }
 
     report = (

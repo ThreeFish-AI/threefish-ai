@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="700" height="168" viewBox="0 0 700 168" role="img" aria-label="synthetic aria">
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="200" viewBox="0 0 430 200" role="img" aria-label="synthetic aria">
 <style>
   text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   .tm{text-anchor:middle}.te{text-anchor:end}.ts{text-anchor:start}
-  .bg{fill:#ffffff}.ink{fill:#1f2328}.lbl{fill:#6e7781}.val{fill:#57606a}.bar{fill:#8c959f}.acc{fill:#0969da}.accv{fill:#0969da;font-weight:600}.bars{fill:none;stroke:#8c959f}.accs{fill:none;stroke:#0969da}.inks{fill:none;stroke:#1f2328}.vals{fill:none;stroke:#57606a}.zero{fill:none;stroke:#8c959f;stroke-width:1.2}.rule{stroke:#d1d9e0}
+  .bg{fill:#ffffff}.card{fill:#ffffff;stroke:#d1d9e0;stroke-width:1}.ink{fill:#1f2328}.lbl{fill:#6e7781}.val{fill:#57606a}.bar{fill:#8c959f}.acc{fill:#0969da}.accv{fill:#0969da;font-weight:600}.bars{fill:none;stroke:#8c959f}.accs{fill:none;stroke:#0969da}.inks{fill:none;stroke:#1f2328}.vals{fill:none;stroke:#57606a}.zero{fill:none;stroke:#8c959f;stroke-width:1.2}.rule{stroke:#d1d9e0}
   @media (prefers-color-scheme:dark){
-    .bg{fill:#0d1117}.ink{fill:#f0f6fc}.lbl{fill:#9198a1}.val{fill:#8b949e}.bar{fill:#6e7681}.acc{fill:#58a6ff}.accv{fill:#58a6ff;font-weight:600}.bars{stroke:#6e7681}.accs{stroke:#58a6ff}.inks{stroke:#f0f6fc}.vals{stroke:#8b949e}.zero{stroke:#6e7681}.rule{stroke:#30363d}
+    .bg{fill:#0d1117}.card{fill:#0d1117;stroke:#30363d}.ink{fill:#f0f6fc}.lbl{fill:#9198a1}.val{fill:#8b949e}.bar{fill:#6e7681}.acc{fill:#58a6ff}.accv{fill:#58a6ff;font-weight:600}.bars{stroke:#6e7681}.accs{stroke:#58a6ff}.inks{stroke:#f0f6fc}.vals{stroke:#8b949e}.zero{stroke:#6e7681}.rule{stroke:#30363d}
   }
 
   .sweep{fill:#0969da;opacity:0}
@@ -12,36 +12,38 @@
   @media (prefers-reduced-motion:no-preference){
     .sweep{animation:swg 1.9s cubic-bezier(.22,1,.36,1) .15s 1 both}
     @keyframes swg{0%{opacity:0;transform:translateX(0)}
-      10%{opacity:.7}80%{opacity:.7;transform:translateX(644px)}
-      100%{opacity:0;transform:translateX(644px)}}
+      10%{opacity:.7}80%{opacity:.7;transform:translateX(398px)}
+      100%{opacity:0;transform:translateX(398px)}}
   }
 </style>
-<rect class="bg" width="700" height="168" rx="6"/>
-<line class="rule" x1="42" y1="126" x2="686" y2="126" stroke-width="1"/>
-<rect class="bar" x="56.1" y="123.50" width="30.4" height="2.50" rx="2"/>
-<rect class="zero" x="114.6" y="128.0" width="30.4" height="4.0"/>
-<rect class="zero" x="173.2" y="128.0" width="30.4" height="4.0"/>
-<rect class="bar" x="231.7" y="122.71" width="30.4" height="3.29" rx="2"/>
-<rect class="bar" x="290.3" y="115.64" width="30.4" height="10.36" rx="2"/>
-<rect class="bar" x="348.8" y="113.17" width="30.4" height="12.83" rx="2"/>
-<rect class="bar" x="407.3" y="102.29" width="30.4" height="23.71" rx="2"/>
-<rect class="bar" x="465.9" y="103.87" width="30.4" height="22.13" rx="2"/>
-<rect class="bar" x="524.4" y="94.66" width="30.4" height="31.34" rx="2"/>
-<rect class="bar" x="583.0" y="74.47" width="30.4" height="51.53" rx="2"/>
-<rect class="acc" x="641.5" y="38.00" width="30.4" height="88.00" rx="2"/>
-<text x="42" y="22" font-size="11" class="lbl ts">contributions per year · square-root scale</text>
-<text x="71.3" y="118.0" font-size="11.5" class="val tm">1</text>
-<text x="129.8" y="118.0" font-size="11.5" class="val tm">0</text>
-<text x="188.4" y="118.0" font-size="11.5" class="val tm">0</text>
-<text x="246.9" y="117.2" font-size="11.5" class="val tm">13</text>
-<text x="305.5" y="110.1" font-size="11.5" class="val tm">129</text>
-<text x="364.0" y="107.7" font-size="11.5" class="val tm">198</text>
-<text x="422.5" y="96.8" font-size="11.5" class="val tm">676</text>
-<text x="481.1" y="98.4" font-size="11.5" class="val tm">589 ↓</text>
-<text x="539.6" y="89.2" font-size="11.5" class="val tm">1,181</text>
-<text x="598.2" y="69.0" font-size="11.5" class="val tm">3,193</text>
-<text x="656.7" y="31.0" font-size="15" class="accv tm">9,313</text>
-<text x="71.3" y="142" font-size="10.5" class="lbl tm">2016</text><text x="129.8" y="142" font-size="10.5" class="lbl tm">2017</text><text x="188.4" y="142" font-size="10.5" class="lbl tm">2018</text><text x="246.9" y="142" font-size="10.5" class="lbl tm">2019</text><text x="305.5" y="142" font-size="10.5" class="lbl tm">2020</text><text x="364.0" y="142" font-size="10.5" class="lbl tm">2021</text><text x="422.5" y="142" font-size="10.5" class="lbl tm">2022</text><text x="481.1" y="142" font-size="10.5" class="lbl tm">2023</text><text x="539.6" y="142" font-size="10.5" class="lbl tm">2024</text><text x="598.2" y="142" font-size="10.5" class="lbl tm">2025</text><text x="656.7" y="142" font-size="10.5" class="lbl tm">2026</text>
-<text x="686" y="160" font-size="9.5" class="lbl te">as of 2026-09-05</text>
-<rect class="sweep" x="42" y="30" width="2.5" height="96" rx="1.25"/>
+<rect class="card" x="0.5" y="0.5" width="429" height="199" rx="6"/>
+<line class="rule" x1="16" y1="148" x2="414" y2="148" stroke-width="1"/>
+<rect class="bar" x="24.7" y="145.50" width="18.8" height="2.50" rx="2"/>
+<rect class="zero" x="60.9" y="150.0" width="18.8" height="3.5"/>
+<rect class="zero" x="97.1" y="150.0" width="18.8" height="3.5"/>
+<rect class="bar" x="133.2" y="144.64" width="18.8" height="3.36" rx="2"/>
+<rect class="bar" x="169.4" y="137.41" width="18.8" height="10.59" rx="2"/>
+<rect class="bar" x="205.6" y="134.88" width="18.8" height="13.12" rx="2"/>
+<rect class="bar" x="241.8" y="123.75" width="18.8" height="24.25" rx="2"/>
+<rect class="bar" x="278.0" y="125.37" width="18.8" height="22.63" rx="2"/>
+<rect class="bar" x="314.1" y="115.95" width="18.8" height="32.05" rx="2"/>
+<rect class="bar" x="350.3" y="95.30" width="18.8" height="52.70" rx="2"/>
+<rect class="acc" x="386.5" y="58.00" width="18.8" height="90.00" rx="2"/>
+<text x="16" y="22" font-size="10.5" class="ink ts">contributions / year · √ scale</text>
+<text x="414" y="22" font-size="9" class="lbl te">2016–2026</text>
+<text x="34.1" y="141.0" font-size="9" class="val tm">1</text>
+<text x="70.3" y="142.0" font-size="9" class="val tm">0</text>
+<text x="106.5" y="142.0" font-size="9" class="val tm">0</text>
+<text x="142.6" y="140.1" font-size="9" class="val tm">13</text>
+<text x="178.8" y="132.9" font-size="9" class="val tm">129</text>
+<text x="215.0" y="130.4" font-size="9" class="val tm">198</text>
+<text x="251.2" y="119.3" font-size="9" class="val tm">676</text>
+<text x="287.4" y="120.9" font-size="9" class="val tm">589 ↓</text>
+<text x="323.5" y="111.5" font-size="9" class="val tm">1,181</text>
+<text x="359.7" y="90.8" font-size="9" class="val tm">3,193</text>
+<text x="395.9" y="52.0" font-size="11" class="accv tm">9,313</text>
+<text x="34.1" y="166" font-size="9" class="lbl tm">2016</text><text x="70.3" y="166" font-size="9" class="lbl tm">2017</text><text x="106.5" y="166" font-size="9" class="lbl tm">2018</text><text x="142.6" y="166" font-size="9" class="lbl tm">2019</text><text x="178.8" y="166" font-size="9" class="lbl tm">2020</text><text x="215.0" y="166" font-size="9" class="lbl tm">2021</text><text x="251.2" y="166" font-size="9" class="lbl tm">2022</text><text x="287.4" y="166" font-size="9" class="lbl tm">2023</text><text x="323.5" y="166" font-size="9" class="lbl tm">2024</text><text x="359.7" y="166" font-size="9" class="lbl tm">2025</text><text x="395.9" y="166" font-size="9" class="lbl tm">2026</text>
+<text x="16" y="186" font-size="9.5" class="lbl ts">2026: 9,313 · 88d streak</text>
+<text x="414" y="186" font-size="9" class="lbl te">as of 2026-09-05</text>
+<rect class="sweep" x="16" y="34" width="2.2" height="114" rx="1.1"/>
 </svg>
