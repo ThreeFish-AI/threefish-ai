@@ -2,17 +2,13 @@
 
 The marker stream, its parity and the assets closure are audited by
 scripts/build_profile_svgs.py --lint on every PR. Three load-bearing surfaces
-used to rest on human discipline only; these tests lock them:
+are locked here:
 
-1. Anchor triple-consistency — every <summary><a name="X"> anchor, every
-   #user-content-X link in the two cluster-nav <sub> rows, and every FIG key
-   must be the same set in the same order (nav links read across the two
-   rows follow the FIG cluster order). A broken link here fails silently on
-   GitHub (the user-content- prefix is renderer-side).
+1. Figure Bento grid — both READMEs carry the 4 core figures in 2x2 grid order
+   with no collapsed <details> walls or broken #user-content- anchor links.
 2. Bilingual line-mirror — the two READMEs must carry their markers and their
-   structural skeleton (details/summary/anchors/tables/code fences) at
-   identical line numbers, and stay the same length. Prose may differ; the
-   shape may not.
+   structural skeleton (headings/rules/tables/blocks) at identical line numbers,
+   and stay the same length. Prose may differ; the shape may not.
 3. Monotonicity state source — DATA:cur_year/DATA:cur_total must survive in
    both files: the monthly refresh reads them back from disk as its only
    state (see main() in the generator).
@@ -20,31 +16,28 @@ used to rest on human discipline only; these tests lock them:
 import re
 import unittest
 
-from tests._bps import ROOT
+from tests._bps import NS, ROOT
 
 EN, ZH = "README.md", "docs/i18n/zh-CN/README.md"
 
 MARKER = re.compile(r"<!-- (/?)(DATA|FIG):([a-z0-9_]+) -->")
 FIG_OPEN = re.compile(r"<!-- FIG:([a-z0-9_]+) -->")
-ANCHOR = re.compile(r'<a name="([a-z]+)"></a>')
-NAV = re.compile(r"#user-content-([a-z]+)")
-SKELETON = re.compile(
-    r"<details|</details|<summary|```|^---$|^### |^\[\^|#user-content-|<a name=")
+SKELETON = re.compile(r"^---$|^### |^\|---|\<p align|\</p\>|\<div ")
 
 
 def _lines(rel):
     return (ROOT / rel).read_text(encoding="utf-8").splitlines()
 
 
-class TestAnchorTripleConsistency(unittest.TestCase):
-    def test_anchors_fig_keys_and_nav_links_match_in_order_per_file(self):
+class TestFigureLayoutContract(unittest.TestCase):
+    def test_figures_match_spec_without_details_wall(self):
+        expected = list(NS["FIG_SPEC"])
         for rel in (EN, ZH):
-            lines = _lines(rel)
-            figs = [m.group(1) for l in lines for m in FIG_OPEN.finditer(l)]
-            anchors = [m.group(1) for l in lines for m in ANCHOR.finditer(l)]
-            navs = [m.group(1) for l in lines for m in NAV.finditer(l)]
-            self.assertEqual(figs, anchors, f"{rel}: anchor order != FIG order")
-            self.assertEqual(figs, navs, f"{rel}: nav link order != FIG order")
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            figs = FIG_OPEN.findall(text)
+            self.assertEqual(figs, expected, f"{rel}: FIG order != FIG_SPEC")
+            self.assertNotIn("<details", text, f"{rel}: unexpected <details>")
+            self.assertNotIn("#user-content-", text, f"{rel}: stale anchor link")
 
 
 class TestBilingualLineMirror(unittest.TestCase):
